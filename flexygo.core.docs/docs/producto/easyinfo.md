@@ -2,7 +2,7 @@
 
 A partir de la **versión 10** el módulo `flx-easyinfo` dice más cosas con el mismo contrato de siempre: **cada columna que devuelve el SQL llega al componente con su nombre**, y las capacidades nuevas se encienden **devolviendo una columna más**. No hay ningún ajuste que aprender ni JSON que escribir: todo lo propio de una baldosa va en su fila del SQL, que es además donde se traducen sus textos.
 
-Esta página es la referencia completa del easy info en esta versión: **qué llega al actualizar**, **el contrato del SQL entero** (lo de siempre y lo nuevo en una sola tabla), **la tarjeta de una baldosa**, **el conmutador de período**, **qué campos de la ficha del módulo lee y cuáles no**, **el modo por atributos** y cómo comprobarlo. La pantalla de inicio del administrador en skin2026 está construida entera con esto y sirve de ejemplo.
+Esta página es la referencia completa del easy info en esta versión: **qué llega al actualizar**, **el contrato del SQL entero** (lo de siempre y lo nuevo en una sola tabla), **la tarjeta de una baldosa**, **el conmutador de período**, **qué campos de la ficha del módulo lee y cuáles no**, **el modo por atributos**, **cada modo en imagen con el SQL que lo produce** y cómo comprobarlo. La pantalla de inicio del administrador en skin2026 está construida entera con esto y sirve de ejemplo.
 
 <figure markdown="span">
   ![Las tarjetas de la pantalla de inicio en skin2026](../images/easyinfo/tarjetas.png)
@@ -207,7 +207,160 @@ Por atributos no hay texto de vacío ni aviso de columnas: los atributos son los
 
 ---
 
-## 4. Cómo comprobarlo
+## 4. Los modos, en imagen
+
+Cada imagen es un módulo configurado solo desde su ficha: el tipo, el título, a veces **ModuleClass** o **Empty**, y la consulta de **SQL Sentence** que se muestra debajo. Todas en skin2026 claro a 1920 px. En flexy2022 cada una se ve como baldosa o tira de siempre (0.2).
+
+### 4.1 Cómo se elige el modo
+
+| Modo | Cuándo sale | Se elige con | Pieles |
+|---|---|---|---|
+| Tarjeta | Una fila y el módulo pinta su cabecera | automático | skin2026 (flexy2022: baldosa) |
+| Tarjeta con conmutador | Varias filas, todas con `scope` | el SQL | skin2026 (flexy2022: tira) |
+| Tira de baldosas | Varias filas, o una fila con `noheader` | automático | las dos |
+| Tira alta | `easyinfo-tall` en ModuleClass | ModuleClass | skin2026 |
+| Sin cabecera | `noheader` en ModuleClass | ModuleClass | las dos |
+| Lista | Tipo «EasyInfo Rows» (o `easyinfo-compact` en ModuleClass) | combo **Type** | skin2026 (flexy2022: tira) |
+| Vacío | La consulta no devuelve filas | campo **Empty** | skin2026; flexy2022 solo con Empty escrito |
+| Por atributos | `<flx-easyinfo …>` en el HTML de un módulo HTML | el HTML del módulo | las dos (tarjeta con `mode="card"`: skin2026) |
+| Aviso de columnas | Modo desarrollo y una columna que no se lee | automático | las dos |
+
+### 4.2 Tarjeta
+
+Solo el valor:
+
+![Tarjeta con solo el valor](../images/easyinfo/ej-min.png)
+
+```sql
+SELECT 42 AS value
+```
+
+La tarjeta típica, con unidad, badge, sublínea, clic en la tarjeta y dos enlaces al pie:
+
+![Tarjeta típica](../images/easyinfo/ej-card.png)
+
+```sql
+SELECT 1284 AS value, '€' AS symbol, 'ok' AS color, '+12 %' AS variation, 'vs. last month' AS trendlabel,
+       'flexygo.nav.openPage(''list'',''sysJobs'',null,null,''current'',false,null)' AS click,
+       'Invoices|flexygo.nav.openPage(''list'',''sysJobs'',null,null,''current'',false,null)' + CHAR(10)
+     + 'Customers|flexygo.nav.openPage(''list'',''sysUsers'',null,null,''current'',false,null)' AS actions
+```
+
+Un valor que es una palabra lleva delante el punto del tono:
+
+![Tarjeta con un valor de texto](../images/easyinfo/ej-word.png)
+
+```sql
+SELECT 'Not activated' AS value, 'danger' AS color, 'the licence expired on 1 Sep' AS trendlabel
+```
+
+Con `target` (barra y porcentaje) y con `series` (sparkline):
+
+![Tarjeta con target](../images/easyinfo/ej-target.png)
+
+```sql
+SELECT 318 AS value, 500 AS target, 'orders' AS symbol, 'info' AS color, 'goal for September' AS trendlabel
+```
+
+![Tarjeta con sparkline](../images/easyinfo/ej-series.png)
+
+```sql
+SELECT 61 AS value, 'info' AS color, '+17 %' AS variation, 'last 7 days' AS trendlabel, '20,31,28,40,44,52,61' AS series
+```
+
+### 4.3 Tarjeta con conmutador
+
+![Tarjeta con conmutador de período](../images/easyinfo/ej-scope.png)
+
+```sql
+SELECT scope, value, 'failed' AS symbol, color, variation, trendlabel
+FROM (VALUES (1, '24 h', 3, 'danger', '2 jobs', 'since yesterday'),
+             (2, '7 d', 11, 'warning', '4 jobs', 'this week'),
+             (3, '30 d', 27, 'warning', '6 jobs', 'this month')) t(ord, scope, value, color, variation, trendlabel)
+ORDER BY ord
+```
+
+### 4.4 Tira de baldosas
+
+Rótulo, icono, badge, tendencia con el icono delante, sublínea y `size`:
+
+![Tira de cuatro baldosas](../images/easyinfo/ej-strip.png)
+
+```sql
+SELECT label, iconclass, value, symbol, color, variation, trend, trendlabel, size
+FROM (VALUES (1, 'Orders', 'flx-icon icon-cart', '318', NULL, 'info', '+8 %', 'Up this week', 'vs. last week', 'm'),
+             (2, 'Returns', 'fa-solid fa-undo', '12', NULL, 'warning', '-3 %', NULL, 'vs. last week', 's'),
+             (3, 'Margin', 'fa-solid fa-percent', '34.6', '%', 'ok', NULL, NULL, 'target 40 %', 'l'),
+             (4, 'Tickets', NULL, '0', NULL, 'muted', NULL, NULL, 'nothing open', 'm'))
+     t(ord, label, iconclass, value, symbol, color, variation, trend, trendlabel, size)
+ORDER BY ord
+```
+
+Una sola fila en un módulo con `noheader` en ModuleClass es una baldosa, no una tarjeta:
+
+![Una fila sin cabecera](../images/easyinfo/ej-noheader.png)
+
+Con `easyinfo-tall` en ModuleClass, las baldosas llenan el alto del módulo y los enlaces bajan al fondo:
+
+![Tira alta](../images/easyinfo/ej-tall.png)
+
+```sql
+SELECT label, value, color, trendlabel, actions
+FROM (VALUES (1, 'WebAPI', 'On', 'ok', '12 calls today', 'Settings|flexygo.nav.openPage(''list'',''sysJobs'',null,null,''current'',false,null)'),
+             (2, 'Offline app', 'Off', 'muted', 'not published', 'Publish|…' + CHAR(10) + 'Help|…'))
+     t(ord, label, value, color, trendlabel, actions)
+ORDER BY ord
+```
+
+### 4.5 Lista («EasyInfo Rows»)
+
+![EasyInfo Rows en skin2026](../images/easyinfo/ej-rows.png)
+
+```sql
+SELECT label, value, symbol, color
+FROM (VALUES (1, 'Open orders', '318', NULL, 'info'), (2, 'Late', '12', NULL, 'warning'),
+             (3, 'Margin', '34.6', '%', NULL), (4, 'Returns', '0', NULL, 'muted')) t(ord, label, value, symbol, color)
+ORDER BY ord
+```
+
+La lista es de skin2026. El mismo módulo en flexy2022 es una tira:
+
+![EasyInfo Rows en flexy2022](../images/easyinfo/ej-rows-2022.png)
+
+### 4.6 Sin filas
+
+Con **Empty** escrito («No orders waiting today») y con **Empty** en blanco:
+
+![Sin filas, con Empty](../images/easyinfo/ej-empty.png)
+
+![Sin filas, texto genérico](../images/easyinfo/ej-emptyd.png)
+
+### 4.7 Por atributos, en un módulo HTML
+
+![Tarjeta por atributos](../images/easyinfo/ej-attr.png)
+
+```html
+<flx-easyinfo mode="card" value="37" target="424" color="warning" symbol="modules" trendlabel="with no page"></flx-easyinfo>
+```
+
+![Baldosas por atributos](../images/easyinfo/ej-attr2.png)
+
+```html
+<flx-easyinfo value="12" label="Open" color="info" variation="+2"></flx-easyinfo>
+<flx-easyinfo value="3" label="Late" color="danger" trendlabel="since Monday"></flx-easyinfo>
+```
+
+### 4.8 Columna mal escrita (modo desarrollo)
+
+![Aviso de columnas que no se leen](../images/easyinfo/ej-typo.png)
+
+```sql
+SELECT 7 AS value, 'Pending' AS lable, 'warning' AS colour, 'to review' AS trendlabel
+```
+
+---
+
+## 5. Cómo comprobarlo
 
 1. Abrir la página con el perfil skin2026 y con flexy2022 (cambiando el perfil de verdad, no con el «Change profile» del menú).
 2. En skin2026: la baldosa de una fila se ve como tarjeta, los enlaces del pie abren lo suyo, el conmutador cambia de fila y recuerda la elección al recargar; en oscuro, el número toma el tono.
