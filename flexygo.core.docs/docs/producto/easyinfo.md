@@ -288,6 +288,10 @@ La misma tarjeta en flexy2022:
 
 ![Tarjeta con conmutador de período](../images/easyinfo/ej-scope.png)
 
+En flexy2022:
+
+![Tarjeta con conmutador en flexy2022](../images/easyinfo/ej-scope-2022.png)
+
 ```sql
 SELECT scope, value, 'failed' AS symbol, color, variation, trendlabel
 FROM (VALUES (1, '24 h', 3, 'danger', '2 jobs', 'since yesterday'),
