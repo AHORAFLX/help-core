@@ -119,6 +119,7 @@ nav:
       - Migración 1.3.0.1: producto/migracion-1-3-0-1.md
       - Extensiones IDE: producto/extension.md
       - Personalización: producto/personalizacion.md
+      - Easy info (tarjetas y períodos, versión 10): producto/easyinfo.md
       - Gráficas con ECharts (versión 10): producto/graficas-echarts.md
       - MCP:
           - Prerrequisitos: mcp/prerequisitos.md

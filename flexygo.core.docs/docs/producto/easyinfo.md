@@ -1,0 +1,217 @@
+# Easy info: tarjetas, enlaces y períodos (versión 10)
+
+A partir de la **versión 10** el módulo `flx-easyinfo` dice más cosas con el mismo contrato de siempre: **cada columna que devuelve el SQL llega al componente con su nombre**, y las capacidades nuevas se encienden **devolviendo una columna más**. No hay ningún ajuste que aprender ni JSON que escribir: todo lo propio de una baldosa va en su fila del SQL, que es además donde se traducen sus textos.
+
+Esta página es la referencia completa del easy info en esta versión: **qué llega al actualizar**, **el contrato del SQL entero** (lo de siempre y lo nuevo en una sola tabla), **la tarjeta de una baldosa**, **el conmutador de período**, **qué campos de la ficha del módulo lee y cuáles no**, **el modo por atributos** y cómo comprobarlo. La pantalla de inicio del administrador en skin2026 está construida entera con esto y sirve de ejemplo.
+
+<figure markdown="span">
+  ![Las tarjetas de la pantalla de inicio en skin2026](../images/easyinfo/tarjetas.png)
+  <figcaption>Ocho easy info de una fila cada uno, en la pantalla de inicio de skin2026. Errores lleva el conmutador de período; Origen, seis enlaces al pie; Módulos sin colocar, la barra de <code>target</code></figcaption>
+</figure>
+
+---
+
+## 0. Al actualizar un producto
+
+### 0.1 Qué llega solo con los paquetes
+
+| Paquete | Qué trae |
+|---|---|
+| `{Producto}.Frontend` | El componente `flx-easyinfo` con la tarjeta, las columnas nuevas, el conmutador y el aviso de columnas desconocidas en modo desarrollo (1.6), más sus textos en los siete idiomas |
+| `{Producto}.Backend` / `.Library` | `EasyPie.GetHTML` reenvía `Modules.Empty` (el texto de vacío) y resuelve las variables de contexto (`{{currentUserId}}`, `{{currentUserCultureId}}`…) también en un módulo **sin objeto**; antes, sin objeto, quedaban como texto y la consulta no casaba nada |
+| `{Producto}.Conf.Database` | La fila de `Modules_Types` del tipo **«EasyInfo Rows»** (`flx-easyinfo mode="rows"`, 1.3) y las reglas de la ficha del módulo para los dos tipos: **`Empty` se ve** y **Toolbar se oculta** (3), y la **ayuda del campo SQL Sentence** con las columnas de cada tipo. Todo con origen 0, por los `MERGE` de siempre |
+
+### 0.2 Qué cambia sin tocar nada
+
+| Piel | Qué ve el usuario |
+|---|---|
+| **flexy2022** | **Casi nada.** Un easy info se pinta como antes, y de las columnas nuevas unas se ignoran (`actions`, `scope`, `series`, `target`) y otras se pintan como siempre (`variation` como badge). Cambian tres cosas, las tres para arreglar módulos que no funcionaban: los nombres de columna **ya no distinguen mayúsculas** (un `Value` salía en blanco), un módulo **sin filas con `Empty` escrito** lo dice (sin `Empty` sigue en blanco, como antes) y, **en modo desarrollo**, una columna que el componente no lee se avisa en el propio módulo (1.6). |
+| **skin2026** | Lo mismo, y además: un easy info que devuelve **una sola fila** dentro de un módulo **con cabecera** pasa a pintarse como **tarjeta** (1.2): sin el rótulo pequeño de la baldosa —el título es el del módulo—, el badge al principio de la sublínea y el número con el color del tono. Un easy info de varias filas, o un módulo con `noheader`, sigue siendo la tira de baldosas de siempre. Los números se agrupan por miles con la cultura del usuario, `color` acepta los seis nombres semánticos (1.1) y un módulo sin filas dice siempre algo (1.5). |
+
+Si un producto tiene un easy info de una fila con cabecera y **no** quiere la tarjeta en skin2026, la salida es darle `noheader` al módulo (en ModuleClass): no hay una opción para «tarjeta no», porque la tarjeta es el estándar de una baldosa desde esta versión.
+
+<figure markdown="span">
+  ![Los mismos módulos en flexy2022](../images/easyinfo/flexy2022.png)
+  <figcaption>Los mismos módulos abiertos con el perfil flexy2022: baldosas de siempre, badge en la cabecera, sin enlaces ni conmutador</figcaption>
+</figure>
+
+### 0.3 Qué hay que hacer
+
+Nada obligatorio. Lo nuevo se adopta módulo a módulo, añadiendo columnas al SQL (1.1) o eligiendo el tipo «EasyInfo Rows» del combo de tipo del módulo (1.3). Si un módulo tenía botones en **Toolbar**, no se pintaban nunca y la ficha ya no enseña el campo: lo que hacían esos botones se pone en `click` o en `actions` (1.1).
+
+---
+
+## 1. Referencia del contrato del SQL
+
+Un easy info es una consulta cuyas filas son baldosas. El componente lee **el alias de cada columna**, **sin distinguir mayúsculas** (`value`, `Value` y `VALUE` son la misma; si una fila trae dos grafías de la misma columna, gana la escrita en minúsculas). **El orden de las baldosas es el del `ORDER BY`** de la consulta.
+
+La ayuda (ⓘ) del campo **SQL Sentence** de la ficha resume esta tabla.
+
+### 1.1 Columnas, una fila = una baldosa
+
+| Columna | Qué hace | Desde | |
+|---|---|---|---|
+| `value` | El número grande. En skin2026 se agrupa por miles con la cultura del usuario (`2.696`); un valor que el SQL ya formatea (`10,6 min`, `92,4 %`) se respeta tal cual. Vacío pinta `—` en tinta atenuada en skin2026 (un `0` es un dato y se pinta) | siempre | la única necesaria |
+| `label` | El rótulo pequeño encima del número | siempre | en la tarjeta (1.2) no se pinta: el título es el del módulo |
+| `iconclass` | Clase del icono (`flx-icon icon-bug`) | siempre | en la tarjeta no se pinta: el icono es el del módulo |
+| `color` | Un literal (`#ff9a02`) **o uno de los seis nombres**: `danger`, `warning`, `ok`, `info`, `accent`, `muted`. Con nombre, la piel elige la tinta según el modo (claro/oscuro) y con contraste medido; con literal se pinta tal cual, como antes | nombres: **v10** | los nombres son de skin2026: en flexy2022 un nombre no tiñe (usar un literal si el módulo se ve en las dos pieles) |
+| `symbol` | Texto junto al número: la unidad (`%`, `€`) o, en la tarjeta, un calificativo (`in 24 h`) | siempre | |
+| `click` | Script al pulsar la baldosa entera (`flexygo.nav.openPage(…)`) | siempre | |
+| `variation` | Badge de variación (`+12 %`, `2 causes`). En la tarjeta se pinta al principio de la sublínea, en tinta | v10 | |
+| `trend` | Línea de tendencia con el icono delante | v10 | |
+| `trendlabel` | La sublínea atenuada bajo el número | v10 | |
+| `target` | El total contra el que se mide `value`: enciende «de N» junto al número, la barra de progreso y el porcentaje | v10 | solo skin2026 |
+| `series` | Números separados por comas, el más viejo primero: dibuja un sparkline al pie, en el color del tono | v10 | solo skin2026 |
+| `actions` | **Enlaces al pie de la baldosa**, uno por línea: `Texto\|script`. Cada uno lleva su propio `onclick` y no dispara el `click` de la baldosa. Se separan con salto de línea (`CHAR(10)`) y no con `;`, porque un script lleva puntos y coma | v10 | solo skin2026 |
+| `scope` | **Rótulo del período** (`24 h`, `7 d`, `30 d`, o cualquier otro texto). Si **todas** las filas la traen, la tarjeta pinta una y un conmutador para cambiar de fila (1.4) | v10 | solo skin2026, en tarjeta |
+| `size` | Tamaño de la baldosa en la tira (`s`, `m`, `l`) | siempre | en la tarjeta se ignora: la baldosa rellena el módulo |
+
+Cualquier otra columna **no se lee**, y en modo desarrollo el módulo lo dice (1.6). Con una excepción: **`OrderTiles`**. Muchos módulos la devuelven porque se tenía por la columna que ordena las baldosas, pero no la lee nadie y no ordena nada (ordena el `ORDER BY` que suele acompañarla); se tolera sin aviso.
+
+Todo texto que el usuario lea se traduce en el propio SQL, como en cualquier módulo: `dbo.fTranslateArea('{{currentUserCultureId}}', N'texto', 'Templates')`, con su fila en `Translate` para cada cultura.
+
+### 1.2 La tarjeta de una baldosa
+
+Se activa sola cuando se cumplen las dos condiciones, solo en skin2026:
+
+1. el SQL devuelve **una fila** (o varias con `scope`, 1.4), y
+2. el módulo **pinta su cabecera** (no lleva `noheader`).
+
+Lo que cambia respecto a la baldosa de la tira: la baldosa rellena el módulo y pierde su borde propio (la tarjeta es el módulo); no pinta `label` ni `iconclass` (título e icono son los del módulo: **Title** e **Icon** de la ficha); `variation` abre la sublínea en negrita; el número toma la tinta del tono (`color`); un `value` que no es un número («Not activated», «Warning») lleva delante un punto del color del tono; `symbol` se pinta como calificativo junto al número; y `actions` va al pie, en la tinta de enlace, saltando de línea si no cabe.
+
+La cabecera del módulo es lo que permite que el usuario **arrastre y fije** la tarjeta en una página con «Users can reorder», como cualquier otro módulo.
+
+### 1.3 La disposición en filas es un tipo de módulo
+
+En el combo **Type** del módulo, «EasyInfo Rows» (`flx-easyinfo mode="rows"`) pinta las baldosas como una lista compacta: rótulo a la izquierda, valor a la derecha. Es el mismo componente con un atributo, igual que `flx-objectlist` y `flx-editlist` son un `flx-list` con distinto `mode`. Es de skin2026: en flexy2022 un «EasyInfo Rows» se pinta como la tira de siempre.
+
+La misma disposición se pedía antes escribiendo `easyinfo-compact` en **ModuleClass**, y sigue funcionando.
+
+### 1.4 El conmutador de período
+
+Si el SQL devuelve varias filas y **todas** llevan `scope`, la tarjeta pinta **una** (la que el usuario eligió la última vez para ese módulo, o la primera) y un control segmentado arriba a la derecha con un botón por fila. Al pulsar, cambia de fila **sin volver al servidor** —las filas ya están— y guarda la elección por usuario y módulo (`flexygo.storage.local`). Cada fila lleva sus propios `value`, `variation`, `trendlabel`, `click` y `actions`, así que el enlace también puede seguir al período.
+
+<figure markdown="span">
+  ![El conmutador de período de la tarjeta de errores](../images/easyinfo/conmutador-30d.png)
+  <figcaption>Errores con el conmutador en «30 d»: valor, causas, usuarios y el enlace a Sentinel cambian con el período</figcaption>
+</figure>
+
+El rótulo es libre: sirve para períodos, y también para «Mías / Todas», «Este año / Anterior» o «Pendientes / Cerradas». Solo se pinta en modo tarjeta y en skin2026; en flexy2022 las filas salen como baldosas normales, una por período.
+
+Este es el SQL de la tarjeta de errores de la pantalla de inicio, que devuelve tres filas con la misma consulta:
+
+```sql
+SELECT s.scope, v.n AS value,
+       dbo.fTranslateArea('{{currentUserCultureId}}', N'errors', 'Templates') AS symbol,
+       CASE WHEN v.n = 0 THEN 'muted' ELSE 'danger' END AS color,
+       CASE WHEN v.c > 0
+            THEN REPLACE(dbo.fTranslateArea('{{currentUserCultureId}}', N'{0} causes', 'Templates'), '{0}', CAST(v.c AS varchar(12)))
+            ELSE '' END AS variation,
+       CASE WHEN v.u > 0
+            THEN REPLACE(dbo.fTranslateArea('{{currentUserCultureId}}', N'hit by {0} users', 'Templates'), '{0}', CAST(v.u AS varchar(12)))
+            ELSE dbo.fTranslateArea('{{currentUserCultureId}}', N'nothing to report', 'Templates') END AS trendlabel,
+       CAST(REPLACE(REPLACE(N'flexygo.nav.openPageName(^syspage-sentinel-2026^,null,null,^{"since":"#"}^,^current^,false,null)', '^', CHAR(39)), '#', s.code) AS nvarchar(400)) AS click,
+       dbo.fTranslateArea('{{currentUserCultureId}}', N'Sentinel', 'Templates') + '|'
+         + REPLACE(N'flexygo.nav.openPageName(^syspage-sentinel-2026^,null,null,null,^current^,false,null)', '^', CHAR(39)) AS actions,
+       s.ord AS OrderTiles
+  FROM (VALUES (1, dbo.fTranslateArea('{{currentUserCultureId}}', N'24 h', 'Templates'), DATEADD(hour, -24, GETDATE()), '24h'),
+               (2, dbo.fTranslateArea('{{currentUserCultureId}}', N'7 d',  'Templates'), DATEADD(day,  -7, GETDATE()), '7d'),
+               (3, dbo.fTranslateArea('{{currentUserCultureId}}', N'30 d', 'Templates'), DATEADD(day, -30, GETDATE()), '30d')) s(ord, scope, since, code)
+ CROSS APPLY (SELECT COUNT(1) AS n,
+                     COUNT(DISTINCT LEFT(ErrorMessage, 120)) AS c,
+                     COUNT(DISTINCT UserId) AS u
+                FROM Error_Log WHERE TimeStamp >= s.since) v
+ ORDER BY s.ord
+```
+
+Tres detalles de escritura: los `^` son apóstrofes (`REPLACE(…, '^', CHAR(39))` evita las comillas dobladas dentro del literal), el `#` es donde entra el código del período en el enlace, y el orden de los botones lo da el `ORDER BY s.ord` (la columna `OrderTiles` del ejemplo es de los módulos de antes y no hace nada, 1.1).
+
+Y este es el pie de enlaces de la tarjeta de Origen, seis en dos líneas:
+
+```sql
+REPLACE(dbo.fTranslateArea('{{currentUserCultureId}}', N'{0} objects', 'Templates'), '{0}', CAST((SELECT COUNT(1) FROM Objects WHERE OriginId = o.OriginId) AS varchar(12)))
+  + '|' + REPLACE(N'flexygo.nav.openPage(^list^,^sysObjects^,^(Objects.OriginId = dbo.funNet_GetOrigin())^,null,^current^,false,null)', '^', CHAR(39))
+  + CHAR(10) + … /* pages, modules, processes */
+  + CHAR(10) + dbo.fTranslateArea('{{currentUserCultureId}}', N'Change origin', 'Templates')
+  + '|' + REPLACE(N'flexygo.nav.openProcessParams(^SetNewOrigin^,^^,^^,null,^modal^,false,null)', '^', CHAR(39)) AS actions
+```
+
+### 1.5 El texto de vacío
+
+Si el SQL no devuelve filas, el módulo dice lo que ponga su campo **Empty** (en la ficha, bajo Connection String). En skin2026, si está en blanco, dice el texto genérico («Nothing to report», traducido), con la forma de un hueco punteado del tamaño de una tarjeta. En flexy2022 solo lo dice si está escrito, en texto llano como el vacío de una lista; en blanco, el módulo queda como siempre.
+
+`Empty` se escribe como **texto**, no como HTML: una etiqueta sale literal.
+
+### 1.6 El aviso de columnas desconocidas (modo desarrollo)
+
+Con el **modo desarrollo** encendido, si el SQL devuelve una columna que el componente no lee (una errata como `lable` o `valeu`, o una columna de trabajo), el módulo lo dice con una línea roja encima de las baldosas:
+
+> sysmod-arr-errores does not read these columns: lable, valeu
+
+Nombra el módulo y cada columna una vez. No cuenta `OrderTiles` (1.1) ni otra grafía de una columna conocida. Quien no está en modo desarrollo no ve nada, y la línea va superpuesta para no cambiarle el alto al módulo: mientras la columna siga ahí, tapa la parte de arriba de las baldosas. Es el mismo aviso que da `flx-echart` cuando su JSON está roto.
+
+---
+
+## 2. Qué se configura y dónde
+
+### 2.1 Los campos de la ficha del módulo
+
+Con el tipo EasyInfo o EasyInfo Rows, la ficha enseña solo lo que el componente usa:
+
+| Campo | Qué hace en un easy info |
+|---|---|
+| **SQL Sentence** y **Connection String** | La consulta (1) y la base contra la que corre. Obligatorios. La ⓘ del campo resume el contrato |
+| **Object Name** y **Object Filter** | Con objeto, la consulta ve los campos del registro (`{{Id}}`…) y `Object Filter` se le añade como `WHERE`. Sin objeto, la consulta ve igualmente las variables de contexto |
+| **Empty** | El texto de vacío (1.5) |
+| **Title** e **Icon** | La cabecera del módulo, que en la tarjeta (1.2) es su título y su icono |
+| **ModuleClass** | Clases del módulo que cambian el easy info en skin2026: `noheader` (sin cabecera: nunca tarjeta), `easyinfo-tall` (las baldosas de una tira rellenan el alto del módulo, con los enlaces al fondo) y `easyinfo-compact` (la disposición en filas; mejor el tipo «EasyInfo Rows», 1.3) |
+| **Header Class**, **Full Screen / Collapsible / Refresh Button**, **Container** | Los del módulo, como en cualquier tipo. «Refresh» vuelve a pedir el SQL |
+| **Params** | Atributos que se pegan a la etiqueta del componente, como en cualquier módulo (por ejemplo `mode="rows"`) |
+| **Manual Init**, **JSAfterLoad**, **Skeleton** | Los de cualquier módulo |
+
+**No están, a propósito:**
+
+- **Toolbar**: el easy info nunca ha pintado botones de barra de herramientas, y la ficha ya no enseña el campo con estos dos tipos. Lo que abre una baldosa va en `click` y en `actions`.
+- **Json Options**: no hay nada que configurar por JSON. Lo que en otras visualizaciones sería una opción del módulo, aquí es una columna de la fila, porque cada baldosa de un mismo módulo puede querer la suya (color, tamaño, enlaces) y porque en el SQL sus textos se traducen.
+
+### 2.2 Lo que solo pasa en skin2026
+
+Todo lo que en 1.1 dice «solo skin2026», la tarjeta (1.2), la disposición en filas (1.3), el conmutador (1.4), el vacío genérico (1.5), la agrupación por miles y los nombres de color. Lo que funciona en las dos pieles: las columnas de siempre, `variation`, `trend` y `trendlabel`, los nombres sin distinguir mayúsculas, el `Empty` escrito y el aviso de columnas desconocidas.
+
+---
+
+## 3. El modo por atributos
+
+Un `<flx-easyinfo>` suelto en cualquier HTML —una plantilla, un módulo `flx-html`— se pinta desde sus atributos, con el **mismo juego de columnas**: `value`, `symbol`, `label`, `iconclass`, `color`, `click`, `variation`, `trend`, `trendlabel`, `series`, `target`, `actions`.
+
+```html
+<flx-easyinfo value="37" target="424" color="warning" trendlabel="with no modules"></flx-easyinfo>
+```
+
+La tarjeta (1.2) **no se deduce**: por atributos se pide con `mode="card"`, porque una baldosa colgada de una plantilla de lista tiene que seguir siendo baldosa. Es lo que usan las tarjetas de Versión, Licencia y Salud de la pantalla de inicio, que no tienen SQL: un módulo `flx-html` con `<flx-easyinfo mode="card" manualInit="true" value="">`, y su `ScriptText` pide el dato a la API, rellena los atributos, asigna `value` y llama a `init()`.
+
+```javascript
+(function () {
+  var el = document.getElementById('arr-version');
+  flexygo.ajax.get('~/api/Versions', 'latest', null, function (r) {
+    el.setAttribute('symbol', r.UpdateAvailable ? r.LatestVersion + ' available' : 'up to date');
+    el.setAttribute('actions', 'Update|flexygo.nav.openURL(\'./version-info\',\'\',\'current\',false,null)');
+    el.value = r.CurrentVersion; el.init();
+  });
+})();
+```
+
+Los textos de un módulo así se traducen con `{{translate|…}}` en atributos `data-*` del propio elemento, que la plantilla compila al pintar el HTML, y el script los lee de ahí.
+
+Por atributos no hay texto de vacío ni aviso de columnas: los atributos son los que son.
+
+---
+
+## 4. Cómo comprobarlo
+
+1. Abrir la página con el perfil skin2026 y con flexy2022 (cambiando el perfil de verdad, no con el «Change profile» del menú).
+2. En skin2026: la baldosa de una fila se ve como tarjeta, los enlaces del pie abren lo suyo, el conmutador cambia de fila y recuerda la elección al recargar; en oscuro, el número toma el tono.
+3. En flexy2022: baldosas de siempre, sin tarjeta, sin enlaces ni conmutador; las filas con `scope` salen una por período.
+4. Un easy info sin filas dice su `Empty`; en skin2026, con `Empty` en blanco, el texto genérico.
+5. Con el modo desarrollo encendido, un alias mal escrito en el SQL sale nombrado en el módulo; con el modo apagado, no.
+6. En la ficha de un módulo de tipo EasyInfo: se ve **Empty**, no se ve **Toolbar**, y la ⓘ de **SQL Sentence** abre la ayuda con las columnas.
