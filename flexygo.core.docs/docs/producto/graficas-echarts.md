@@ -9,7 +9,7 @@ A partir de la **versión 10** Flexygo Core tiene **dos** tipos de módulo de gr
 
 Los dos leen **el mismo SQL** (series, etiquetas y valores) y ofrecen **los mismos diez tipos de gráfica** (`bar`, `horizontalBar`, `line`, `mixed`, `pie`, `doughnut`, `semidoughnut`, `polarArea`, `radar`, `bubble`), así que un módulo `flx-chart` pasa a `flx-echart` cambiando el tipo del módulo y eligiendo un tema. Nada obliga a migrar: `flx-chart` sigue funcionando igual y las dos librerías se cargan por `Plugins` como siempre.
 
-Esta página es la referencia de `flx-echart`: **qué llega al actualizar**, **cómo se migra un módulo** y qué se queda por el camino, **qué se configura y dónde** (tema, `JsonOptions`, el bloque `flx`, el SQL), qué comportamientos son nuevos y cómo comprobarlo.
+Esta página es la referencia de `flx-echart`: **qué llega al actualizar**, **cómo se migra un módulo** y qué se queda por el camino, **qué se configura y dónde** (tema, `JsonOptions`, el bloque `flx`, el SQL), qué comportamientos son nuevos, cómo comprobarlo y una **galería** con cada tema, cada tipo y las recetas más útiles del bloque `flx`, en imagen y con el `JsonOptions` que las produce (5).
 
 ---
 
@@ -21,16 +21,21 @@ Esta página es la referencia de `flx-echart`: **qué llega al actualizar**, **c
 |---|---|
 | `{Producto}.Frontend` | El componente `flx-echart` y la librería en `js/plugins/echarts/`. `flx-chart` y Chart.js siguen donde estaban |
 | `{Producto}.Backend` / `.Library` | `Chart.GetHTML` sirve a los dos tipos; reenvía además `Modules.Empty` (el texto de vacío) y, si un `flx-echart` no nombra tema, le da `syscth-shadcn` |
-| `{Producto}.Conf.Database` | La fila de `Modules_Types` (`flx-echart`, visible en el Module Manager de cualquier base), la tabla **`Charts_Themes`** con cuatro temas (`syscth-default`, `syscth-flexygo`, `syscth-mono`, `syscth-shadcn`), el objeto `sysChartThemes` (menú Reporting → Chart Themes), las reglas de los campos del módulo por tipo (en un `flx-echart` el tema es obligatorio y se rellena con `syscth-shadcn`; `Empty` y `JsonOptions` se ven en la ficha, este último con editor JSON), la columna `Modules.JsonOptions` a `nvarchar(max)` (antes 500), las ayudas de los campos de gráfica, la fila de `Plugins` de ECharts y las traducciones. Todo con origen 0, por los `MERGE` de siempre |
+| `{Producto}.Conf.Database` | La fila de `Modules_Types` (`flx-echart`, visible en el Module Manager de cualquier base), la tabla **`Charts_Themes`** con cuatro temas (`syscth-default`, `syscth-flexygo`, `syscth-mono`, `syscth-shadcn`), el objeto `sysChartThemes` (menú Reporting → Chart Themes), las reglas de los campos del módulo por tipo (en un `flx-echart` el tema es obligatorio y se rellena con `syscth-shadcn`; `Empty` y `JsonOptions` se ven en la ficha, este último con editor JSON), la columna `Modules.JsonOptions` a `nvarchar(max)` (antes 500), la fila de `Plugins` de ECharts y las traducciones. En la ficha del módulo, **Chart Settings** (`ChartSettingName`) también se ve con `flx-echart`, opcional (con `flx-chart` sigue siendo obligatorio). `Charts_Settings` gana cuatro columnas que solo lee `flx-echart` (3.1 bis): `Stack` («Stack series»), `DataView` («Data view menu»), `NumberFormat` («Number format», combo `plain`/`locale`/`compact`) y `NumberDecimals` («Decimals»); y sus combos **Legend Position** y **Title Position** ya listan sus opciones (Top, Bottom, Left, Right). Ayudas (ⓘ) nuevas o reescritas: Chart Theme, Chart Settings, Json Options, Series, Labels, Values, y SQL Sentence con un bloque para «Chart (ECharts)». Todo con origen 0, por los `MERGE` de siempre |
 
 ### 0.2 Qué cambia en un `flx-echart` que ya existiera
 
-Un producto que ya usara `flx-echart` (de una versión intermedia de skin2026) ve cuatro cambios, en **las dos pieles**:
+Un producto que ya usara `flx-echart` (de una versión intermedia de skin2026) ve estos cambios, en **las dos pieles**:
 
 1. **El menú «ver los datos» (`dataView`) va encendido de fábrica**: cada gráfica lleva el icono de ECharts que abre la tabla de sus datos, con los rótulos traducidos. Se apaga por módulo con `{"flx":{"dataView":false}}` en `JsonOptions`.
 2. **La barra de herramientas del módulo se pinta.** Los botones configurados en un módulo de gráfica no se enseñaban (ni en `flx-chart` ni en `flx-echart`); en `flx-echart` ahora sí. `flx-chart` no se toca.
 3. **El texto de vacío es el del módulo** (`Modules.Empty`); en blanco, sale el genérico de siempre.
 4. **Sin tema se pinta con `syscth-shadcn`.** Con `ChartThemeName` vacío la gráfica salía con la paleta de fábrica de ECharts, repetía el título del módulo dentro y ponía la leyenda sobre el eje; ahora el servidor le da el tema por defecto.
+5. **Lee su ajuste.** Si el módulo tiene `ChartSettingName`, la leyenda y su posición, las etiquetas de valor y el título salen del ajuste, por encima del tema (3.1 bis). Antes `flx-echart` lo ignoraba: un módulo con ajuste puede ganar o perder la leyenda o las etiquetas.
+6. **`syscth-default` tiene paleta**: la de shadcn. Antes quien lo elegía veía la paleta de fábrica de ECharts.
+7. **`syscth-mono` pierde la barra gris de fondo** de las barras.
+8. **Las circulares con etiquetas por fuera y sin leyenda quedan centradas**: el centro de fábrica pasa de 58 % a 50 %, y `syscth-shadcn` y `syscth-mono` dejan de fijar su propio `doughnutRadius`. La etiqueta de abajo ya no se sale del dibujo.
+9. **Una tarta de una sola porción se pinta entera**, sin la rendija que dejaba la separación entre porciones.
 
 Y solo en skin2026: la gráfica se viste con los tokens de la piel (fondos, tinta, ejes, tooltip, el panel del `dataView`) en claro y en oscuro, y puede llevar una tira al pie (3.4).
 
@@ -57,10 +62,12 @@ Y solo en skin2026: la gráfica se viste con los tokens de la piel (fondos, tint
 | `ChartThemeName` (`Charts_Themes`) | no | **sí**, obligatorio (por defecto `syscth-shadcn`) |
 | `ChartBackground`, `ChartBorder` | no hacen nada (el servidor busca las columnas `backgroundColor` y `borderColor` por su nombre literal) | igual: no se leen |
 | `Empty` | no | sí (visible en la ficha) |
-| `Params` | no | atributos que se pegan a la etiqueta del componente |
+| `Params` | atributos que se pegan a la etiqueta `<flx-chart>`, como en cualquier módulo | atributos que se pegan a la etiqueta `<flx-echart>` (3.3) |
 
-Un módulo que solo use un ajuste de fábrica (`syscs-default`, `syscs-default-legendandlabels`, `syscs-default-legendnolabels`, `syscs-default-nolegendandlabels`, que son leyenda sí/no × etiquetas sí/no) **se migra cambiando solo el tipo**: conserva su ajuste, y el tema por defecto le da la paleta.
-
+Un módulo que solo use un ajuste de fábrica (`syscs-default`, `syscs-default-legendandlabels`, `syscs-default-legendnolabels`, `syscs-default-nolegendandlabels`, que son leyenda sí/no × etiquetas sí/no) **se migra cambiando solo el tipo**: conserva su ajuste, y el tema por defecto le da la paleta.
+
+
+
 Lo que se pierde al migrar: los colores, fuentes, ejes y animación de un ajuste de `Charts_Settings` (eso lo decide el tema de `Charts_Themes`), y un `JsonOptions` escrito para Chart.js, que no vale para ECharts (son dos árboles de opciones distintos).
 
 ---
@@ -71,12 +78,14 @@ Lo que se pierde al migrar: los colores, fuentes, ejes y animación de un ajuste
 
 La consulta devuelve filas planas con tres columnas cuyos alias se declaran en el módulo (`Series`, `Labels`, `Value`): el componente las pivota a una matriz serie × etiqueta. Los tipos circulares (`pie`, `doughnut`, `semidoughnut`, `polarArea`) agregan por serie.
 
+Los nombres de columna **no distinguen mayúsculas**: ni los tres que declara el módulo (`value`, `Value` o `VALUE` casan con «Value») ni los fijos de la tabla (`backgroundColor`, `borderColor`, `unit`, `goal`, `goalLabel`).
+
 | Columna | Qué hace | |
 |---|---|---|
 | la de `Series` | Nombre de la serie | |
 | la de `Labels` | Categoría (eje X, sector, radio) | |
 | la de `Value` | Valor numérico (coma o punto decimal) | |
-| `backgroundColor`, `borderColor` | Color de la fila: de la serie en los cartesianos, del sector en los circulares. Nombres **fijos** | opcional |
+| `backgroundColor`, `borderColor` | Color de la fila: de la serie en los cartesianos, del sector en los circulares. Nombres **fijos** (sin distinguir mayúsculas) | opcional |
 | `chartType` | Solo en `mixed`: `bar` o `line` para esa serie (lo pone el servidor a partir de `MixedChartTypes`) | |
 | `unit` | Unidad que se escribe tras cada número (etiquetas, tooltip, eje). De toda la gráfica: vale la primera fila que la traiga | opcional, solo `flx-echart` |
 | `goal` | Valor de una línea de objetivo sobre la primera serie. Un valor que no es número no dibuja nada | opcional, solo `flx-echart` |
@@ -123,7 +132,7 @@ Se editan desde **Reporting → Chart Themes**. Una fila por tema:
 | `AnimationDuration`, `AnimationStyle` | Animación de entrada (ms y curva de ECharts) |
 | `ThemeJson` | Cualquier nodo de tema de ECharts (`textStyle`, `categoryAxis`, `valueAxis`, `legend`, `bar`, `line`…), más un bloque `dark` con lo que cambia en oscuro y un bloque `flx` con los valores por defecto de 3.2 para todos los módulos del tema |
 
-Los cuatro temas de fábrica: `syscth-default` (sigue a la piel, sin JSON; la paleta es la de shadcn), `syscth-flexygo` (paleta de marca), `syscth-mono` (monocromo, tipografía monoespaciada) y `syscth-shadcn` (esquinas redondeadas, símbolos en las líneas, porciones separadas: la referencia visual de skin2026 y **el tema por defecto**). Ningún tema de fábrica fija `doughnutRadius` ni `pieCenter`: son la geometría de las circulares con etiquetas por fuera y sin leyenda, y la de fábrica es la que deja sitio a esas etiquetas.
+Los cuatro temas de fábrica: `syscth-default` (sigue a la piel, sin JSON; la paleta es la de shadcn, de diez colores: los cinco de shadcn y cinco más, para que una gráfica de muchas series o porciones no repita color), `syscth-flexygo` (paleta de marca), `syscth-mono` (monocromo, tipografía monoespaciada) y `syscth-shadcn` (esquinas redondeadas, símbolos en las líneas, porciones separadas: la referencia visual de skin2026 y **el tema por defecto**). Ningún tema de fábrica fija `doughnutRadius` ni `pieCenter`: son la geometría de las circulares con etiquetas por fuera y sin leyenda, y la de fábrica es la que deja sitio a esas etiquetas.
 
 ### 3.1 bis El ajuste: `Charts_Settings`
 
@@ -193,3 +202,166 @@ Con la piel skin2026 la gráfica lee los tokens del tema de la aplicación (fond
 3. Un módulo con `JsonOptions` de Chart.js migrado a `flx-echart` no rompe la gráfica, pero sus opciones no se aplican: hay que reescribirlas.
 4. Un `flx-chart` que se deje como está se ve exactamente igual que antes.
 5. Un `flx-echart` sin tema se ve igual que uno con `syscth-shadcn`.
+
+---
+
+## 5. Galería
+
+Cada imagen es la gráfica de actividad de la pantalla de inicio del administrador (acciones y errores por día, dos series y catorce días: el SQL de 2.1) en **skin2026 claro**, con el tema por defecto `syscth-shadcn` y **sin ajuste** de `Charts_Settings`, salvo lo que se indique debajo de cada una. De una a otra solo cambia lo que se dice.
+
+Los tipos circulares agregan por serie, y dos series de catorce días serían dos porciones; por eso sus ejemplos usan otra consulta de la misma base, las acciones de esos catorce días por tipo:
+
+```sql
+SELECT t.Descrip AS series, 'Actions' AS label, COUNT(*) AS value
+  FROM ActionsLog a JOIN ActionsLog_Types t ON t.TypeId = a.TypeId
+ WHERE a.TimeStamp >= DATEADD(day, -13, CAST(GETDATE() AS date))
+ GROUP BY t.Descrip
+```
+
+### 5.1 Los cuatro temas
+
+La misma gráfica en barras, líneas y rosquilla con cada tema de fábrica (**Chart Theme** en la ficha). Un módulo **sin tema** se pinta igual que con `syscth-shadcn` (0.2).
+
+<figure markdown="span">
+  ![Tema syscth-shadcn](../images/echarts/tema-shadcn.png)
+  <figcaption><code>syscth-shadcn</code>, el tema por defecto: barras con esquinas redondeadas, puntos en las líneas y porciones separadas</figcaption>
+</figure>
+
+<figure markdown="span">
+  ![Tema syscth-default](../images/echarts/tema-default.png)
+  <figcaption><code>syscth-default</code>: la paleta de shadcn sin el resto del tema (líneas sin puntos)</figcaption>
+</figure>
+
+<figure markdown="span">
+  ![Tema syscth-flexygo](../images/echarts/tema-flexygo.png)
+  <figcaption><code>syscth-flexygo</code>: la paleta de marca</figcaption>
+</figure>
+
+<figure markdown="span">
+  ![Tema syscth-mono](../images/echarts/tema-mono.png)
+  <figcaption><code>syscth-mono</code>: monocromo, con tipografía monoespaciada y sin barra de fondo</figcaption>
+</figure>
+
+### 5.2 Los diez tipos
+
+El tipo se elige en **Chart Type** de la ficha. `pie`, `doughnut` y `semidoughnut` con la consulta de acciones por tipo; `polarArea` con las acciones de cada día en que hubo alguna, una porción por día.
+
+| | |
+|---|---|
+| ![bar](../images/echarts/tipo-bar.png) `bar` | ![horizontalBar](../images/echarts/tipo-horizontalbar.png) `horizontalBar` |
+| ![line](../images/echarts/tipo-line.png) `line` | ![mixed](../images/echarts/tipo-mixed.png) `mixed` |
+| ![pie](../images/echarts/tipo-pie.png) `pie` | ![doughnut](../images/echarts/tipo-doughnut.png) `doughnut` |
+| ![semidoughnut](../images/echarts/tipo-semidoughnut.png) `semidoughnut` | ![polarArea](../images/echarts/tipo-polararea.png) `polarArea` |
+| ![radar](../images/echarts/tipo-radar.png) `radar` | ![bubble](../images/echarts/tipo-bubble.png) `bubble` |
+
+`mixed` pide un SQL por serie separados por `;` (acciones; errores) y, en la ficha, **Mixed Chart Types** `bar|line` y **Mixed Chart Labels** `count|count`: cada consulta toma su tipo y su rótulo por posición, y la leyenda junta serie y rótulo («Actions - count»). En `bubble` el eje X es el número de la etiqueta (`15/09` → 15) y el tamaño de cada burbuja sale de su valor.
+
+### 5.3 Recetas del bloque `flx`
+
+Cada una es el `JsonOptions` que se ve debajo de la imagen, escrito en **Json Options** de la ficha (3.2).
+
+**Series apiladas.** Lo mismo que encender **Stack series** en el ajuste.
+
+![Series apiladas](../images/echarts/flx-stack.png)
+
+```json
+{ "flx": { "series": { "stack": true } } }
+```
+
+**Línea de media.** La calcula ECharts sobre los datos pintados, así que sigue a los filtros; va sobre la primera serie.
+
+![Línea de media](../images/echarts/flx-markline.png)
+
+```json
+{ "flx": { "markLine": { "show": true, "type": "average", "label": "average" } } }
+```
+
+**Tira al pie** (solo skin2026, 3.4). La variación se calcula sobre lo pintado: aquí, el último día contra el anterior.
+
+![Tira al pie](../images/echarts/flx-footer.png)
+
+```json
+{ "flx": { "footer": { "show": true, "delta": "lastPrev", "label": "vs. the day before", "context": "last 14 days" } } }
+```
+
+**Texto en el hueco de la rosquilla.** `value` elige qué número se escribe (`sum`, `avg`, `max`, `count`) y `valueFormat` `locale` lo agrupa por miles.
+
+![Texto en la rosquilla](../images/echarts/flx-centertext.png)
+
+```json
+{ "flx": { "centerText": { "show": true, "value": "sum", "label": "actions", "valueFormat": "locale" } } }
+```
+
+**Huecos en vez de ceros.** Aquí el SQL no devuelve la fila de *Actions* del 26/09: con `emptyAs` `gap` la línea se corta ese día en vez de caer a cero.
+
+![Hueco en la línea](../images/echarts/flx-gap.png)
+
+```json
+{ "flx": { "series": { "emptyAs": "gap" } } }
+```
+
+**Área con degradado.** Necesita el área encendida (**Line Fill** en la ficha); `areaOpacity` cambia su intensidad.
+
+![Área con degradado](../images/echarts/flx-gradient.png)
+
+```json
+{ "flx": { "series": { "areaGradient": true, "areaOpacity": 0.35 } } }
+```
+
+**Escalones.** `step` admite `start`, `middle` y `end`; una línea en escalón deja de ser curva.
+
+![Línea en escalón](../images/echarts/flx-step.png)
+
+```json
+{ "flx": { "series": { "step": "middle" } } }
+```
+
+**Valor al final de la línea y máximo marcado.** `markPoint` va sobre la primera serie y admite `max`, `min` o los dos.
+
+![Valor al final y máximo](../images/echarts/flx-endlabel.png)
+
+```json
+{ "flx": { "series": { "endLabel": true, "markPoint": ["max"] } } }
+```
+
+**Números abreviados.** Con otra consulta, el tiempo de proceso de cada día en milisegundos: `compact` escribe `38k` en las etiquetas, el tooltip y el eje. Lo mismo que **Number format** `compact` en el ajuste.
+
+![Números abreviados](../images/echarts/flx-compact.png)
+
+```sql
+SELECT 'Process time (ms)' AS series, CONVERT(varchar(5), CAST(TimeStamp AS date), 103) AS label, SUM(Milliseconds) AS value
+  FROM ActionsLog WHERE TimeStamp >= DATEADD(day, -6, CAST(GETDATE() AS date))
+ GROUP BY CAST(TimeStamp AS date) ORDER BY CAST(TimeStamp AS date)
+```
+
+```json
+{ "flx": { "numberFormat": "compact", "showLabels": true } }
+```
+
+**Etiquetas dentro de la tarta.** Con `inside`, leyenda y etiquetas conviven; `pieLabelMinPercent` quita la etiqueta de las porciones demasiado finas (aquí, las de menos del 5 %).
+
+![Etiquetas dentro de la tarta](../images/echarts/flx-pieinside.png)
+
+```json
+{ "flx": { "pieLabelPosition": "inside", "pieLabelMinPercent": 5, "showLabels": true } }
+```
+
+### 5.4 La vista de datos
+
+El icono de arriba a la derecha abre la tabla de datos de la gráfica, con los rótulos traducidos y los colores de la piel; **Close** vuelve al dibujo. Se apaga con **Data view menu** en el ajuste o con `{"flx":{"dataView":false}}`.
+
+![La vista de datos abierta](../images/echarts/dataview.png)
+
+### 5.5 `JsonOptions` que no es JSON
+
+Aquí falta cerrar una llave. La gráfica se pinta igual, sin esas opciones; sale un aviso flotante y, con el **modo desarrollo** encendido, la línea roja se queda encima del dibujo mientras no se corrija.
+
+![Aviso de JsonOptions inválido](../images/echarts/jsonoptions-invalido.png)
+
+### 5.6 Sin datos
+
+Con **Empty** escrito en la ficha («No activity in the last 14 days»), y con **Empty** en blanco, el texto genérico:
+
+![Sin datos, con Empty](../images/echarts/vacio.png)
+
+![Sin datos, texto genérico](../images/echarts/vacio-generico.png)

@@ -19,7 +19,7 @@ Esta página es la referencia completa del easy info en esta versión: **qué ll
 |---|---|
 | `{Producto}.Frontend` | El componente `flx-easyinfo` con la tarjeta, las columnas nuevas, el conmutador y el aviso de columnas desconocidas en modo desarrollo (1.6), más sus textos en los siete idiomas |
 | `{Producto}.Backend` / `.Library` | `EasyPie.GetHTML` reenvía `Modules.Empty` (el texto de vacío) y resuelve las variables de contexto (`{{currentUserId}}`, `{{currentUserCultureId}}`…) también en un módulo **sin objeto**; antes, sin objeto, quedaban como texto y la consulta no casaba nada |
-| `{Producto}.Conf.Database` | La fila de `Modules_Types` del tipo **«EasyInfo Rows»** (`flx-easyinfo mode="rows"`, 1.3) y las reglas de la ficha del módulo para los dos tipos: **`Empty` se ve** y **Toolbar se oculta** (3), y la **ayuda del campo SQL Sentence** con las columnas de cada tipo. Todo con origen 0, por los `MERGE` de siempre |
+| `{Producto}.Conf.Database` | La fila de `Modules_Types` del tipo **«EasyInfo Rows»** (`flx-easyinfo mode="rows"`, 1.3) y las reglas de la ficha del módulo para los dos tipos: **`Empty` se ve** y **Toolbar se oculta** (3), y la **ayuda del campo SQL Sentence** con las columnas de cada tipo. Las cinco tarjetas de la pantalla de inicio del administrador que salen de un SQL (Errores, Jobs, Usuarios, Módulos sin colocar y Origen) llevan ya `mode="card"` en **Params**. Todo con origen 0, por los `MERGE` de siempre |
 
 ### 0.2 Qué cambia sin tocar nada
 
@@ -83,7 +83,7 @@ La cabecera del módulo es lo que permite que el usuario **arrastre y fije** la 
 
 En el combo **Type** del módulo, «EasyInfo Rows» (`flx-easyinfo mode="rows"`) pinta las baldosas como una lista compacta: icono y rótulo a la izquierda; badge (`variation`) o sublínea (`trendlabel`) y valor a la derecha. Lo demás de la tarjeta (`trend`, `target`, `series`, `actions`) no cabe en una fila y no se dibuja. Es el mismo componente con un atributo, igual que `flx-objectlist` y `flx-editlist` son un `flx-list` con distinto `mode`.
 
-La misma disposición se pedía antes escribiendo `easyinfo-compact` en **ModuleClass**, y sigue funcionando.
+La misma disposición se pedía antes escribiendo `easyinfo-compact` en **ModuleClass**, y sigue funcionando. También vale `mode="compact"` en **Params**: es lo mismo que `mode="rows"`.
 
 ### 1.4 El conmutador de período
 
@@ -140,13 +140,18 @@ Si el SQL no devuelve filas, el módulo dice lo que ponga su campo **Empty** (en
 
 `Empty` se escribe como **texto**, no como HTML: una etiqueta sale literal.
 
-### 1.6 El aviso de columnas desconocidas (modo desarrollo)
+### 1.6 El aviso de columnas mal escritas (modo desarrollo)
 
-Con el **modo desarrollo** encendido, si el SQL devuelve una columna que el componente no lee (una errata como `lable` o `valeu`, o una columna de trabajo), el módulo lo dice con una línea roja encima de las baldosas:
+Con el **modo desarrollo** encendido, si el SQL devuelve una columna que **parece un error**, el módulo pone un **icono rojo junto a su título**; el aviso completo sale al pasar el ratón por encima. Solo avisa de dos cosas:
 
-> sysmod-arr-errores does not read these columns: lable, valeu
+- **Una columna escrita casi como una que el componente lee**: `vaule`, `lable`, `Colour`… (una letra de diferencia en los nombres cortos, dos en los largos; dos letras cambiadas de sitio cuentan como una). El aviso dice cuál parece.
+- **Una columna sin nombre**: una expresión del `SELECT` sin alias, que SQL Server devuelve como `Column1`.
 
-Nombra el módulo y cada columna una vez. No cuenta `OrderTiles` (1.1) ni otra grafía de una columna conocida. Quien no está en modo desarrollo no ve nada, y la línea va superpuesta para no cambiarle el alto al módulo: mientras la columna siga ahí, tapa la parte de arriba de las baldosas. Es el mismo aviso que da `flx-echart` cuando su JSON está roto.
+> sysmod-arr-usuarios cannot use these columns of its SQL:<br>
+> vaule: did you mean value?<br>
+> Column1: a column with no alias
+
+Las columnas de trabajo que el componente no usa (`cssclass`, `OrderBy`, `class`, cualquier otra que no se parezca a una suya) **no avisan**: se ignoran, como siempre. Tampoco avisa `OrderTiles` (1.1). Quien no está en modo desarrollo no ve nada, y el icono no cambia el alto del módulo ni tapa las baldosas.
 
 ---
 
@@ -164,12 +169,13 @@ Con el tipo EasyInfo o EasyInfo Rows, la ficha enseña solo lo que el componente
 | **Title** e **Icon** | La cabecera del módulo, que en la tarjeta (1.2) es su título y su icono |
 | **ModuleClass** | Clases del módulo que cambian el easy info: `noheader` (sin cabecera), `easyinfo-tall` (las baldosas de una tira rellenan el alto del módulo, con los enlaces al fondo) y `easyinfo-compact` (la disposición en filas; mejor el tipo «EasyInfo Rows», 1.3) |
 | **Header Class**, **Full Screen / Collapsible / Refresh Button**, **Container** | Los del módulo, como en cualquier tipo. «Refresh» vuelve a pedir el SQL |
-| **Params** | Atributos que se pegan a la etiqueta del componente, como en cualquier módulo. `mode="card"` pide la tarjeta (1.2); `mode="rows"` da la lista, igual que el tipo «EasyInfo Rows» |
+| **Params** | Atributos que se pegan a la etiqueta del componente, como en cualquier módulo. `mode="card"` pide la tarjeta (1.2); `mode="rows"` (o `mode="compact"`, que es lo mismo) da la lista, igual que el tipo «EasyInfo Rows» |
 | **Manual Init**, **JSAfterLoad**, **Skeleton** | Los de cualquier módulo |
 
 **No están, a propósito:**
 
 - **Toolbar**: el easy info nunca ha pintado botones de barra de herramientas, y la ficha ya no enseña el campo con estos dos tipos. Lo que abre una baldosa va en `click` y en `actions`.
+- **Search Button**: la ficha lo enseña con cualquier tipo de módulo, pero el easy info no lo lee: marcado o no, no sale ningún botón de búsqueda.
 - **Json Options**: no hay nada que configurar por JSON. Lo que en otras visualizaciones sería una opción del módulo, aquí es una columna de la fila, porque cada baldosa de un mismo módulo puede querer la suya (color, tamaño, enlaces) y porque en el SQL sus textos se traducen.
 
 ### 2.2 Cada piel, sus colores
@@ -385,10 +391,13 @@ Con **Empty** escrito («No orders waiting today») y con **Empty** en blanco:
 
 ### 4.8 Columna mal escrita (modo desarrollo)
 
-![Aviso de columnas que no se leen](../images/easyinfo/ej-typo.png)
+<figure markdown="span">
+  ![El icono rojo del aviso junto al título del módulo](../images/easyinfo/ej-typo.png){ width="420" }
+  <figcaption>El aviso es un icono junto al título; el texto sale al pasar el ratón</figcaption>
+</figure>
 
 ```sql
-SELECT 7 AS value, 'Pending' AS lable, 'warning' AS colour, 'to review' AS trendlabel
+SELECT 2 AS vaule, 'users' AS label, COUNT(*)   -- vaule: did you mean value?  ·  la tercera, sin alias
 ```
 
 ---
