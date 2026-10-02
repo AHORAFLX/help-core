@@ -119,6 +119,15 @@ nav:
       - Migración 1.3.0.1: producto/migracion-1-3-0-1.md
       - Extensiones IDE: producto/extension.md
       - Personalización: producto/personalizacion.md
+      - Asistentes de IA (MCP, versión 10):
+          - Pruébalo: producto/asistentes-mcp-pruebalo.md
+          - Referencia: producto/asistentes-mcp.md
+      - Entidades externas:
+          - Pruébalo: producto/entidades-externas-pruebalo.md
+          - Referencia: producto/entidades-externas.md
+      - Exportar la aplicación como proyecto (versión 10):
+          - Pruébalo: producto/exportar-proyecto-pruebalo.md
+          - Referencia: producto/exportar-proyecto.md
       - Easy info (tarjetas y períodos, versión 10): producto/easyinfo.md
       - Gráficas con ECharts (versión 10): producto/graficas-echarts.md
       - MCP:
