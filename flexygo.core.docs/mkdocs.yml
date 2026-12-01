@@ -119,6 +119,7 @@ nav:
       - Gestión de producto: producto/gestionproducto.md
       - Migración 1.3.0.1: producto/migracion-1-3-0-1.md
       - Calendarios (FullCalendar 6, versión 10): producto/migracion-calendarios.md
+      - "jQuery 3 (10.1): léelo antes de actualizar": producto/migracion-jquery3.md
       - Extensiones IDE: producto/extension.md
       - Personalización: producto/personalizacion.md
       - Exportar la aplicación como proyecto (versión 10):
